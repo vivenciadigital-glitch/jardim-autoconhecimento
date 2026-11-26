@@ -1,0 +1,16 @@
+JARDIM DO AUTOCONHECIMENTO — ARQUIVOS DO REPOSITÓRIO
+
+Envie estes arquivos para a raiz do repositório GitHub (todos ficam no mesmo nível):
+- index.html
+- wrangler.jsonc
+- package.json
+- .assetsignore
+- LEIA-ME.txt (apenas instruções; opcional)
+
+A configuração do Cloudflare publica index.html como site estático. O arquivo .assetsignore impede que arquivos de configuração sejam publicados como páginas.
+
+O app contém cadastro/login por e-mail, recuperação de senha e sincronização do progresso com o projeto Supabase configurado. A tabela public.user_data precisa existir com RLS e políticas que restrinjam cada usuário a auth.uid() = user_id. A chave publishable no HTML é pública por definição; nunca use chave service_role no navegador.
+
+O cadastro exige confirmação de e-mail. O progresso do app é sincronizado na nuvem. Se a senha interna opcional do app estiver ativa, o cofre é sincronizado cifrado.
+
+ESTA É UMA VERSÃO DE TESTE: a integração de pagamento, validação da compra, licença vitalícia, gestão dos 12 meses de suporte e procedimento automatizado de exclusão de conta ainda não estão implementados. Não comercialize antes de testar autenticação, confirmação, recuperação, sincronização em aparelhos diferentes, isolamento entre contas, backup e requisitos de privacidade/LGPD.
