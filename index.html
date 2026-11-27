@@ -255,8 +255,9 @@ function abreApp(){if(!protegido()){tela.hidden=true;inicia();return}tela.hidden
  function gravaNuvem(payload){if(!usuarioAtual)return Promise.resolve();return sup.from("user_data").upsert({user_id:usuarioAtual.id,data:{payload:payload,updated_at:new Date().toISOString()}},{onConflict:"user_id"})}
  function carregaNuvem(){return sup.from("user_data").select("data").eq("user_id",usuarioAtual.id).maybeSingle()}
  function temDados(d){return !!d && Object.keys(d).length>0}
+ function ehCofre(d){return !!d && typeof d.cofre==="string"}
  function importaPayload(payload){if(!payload||typeof payload!=="object")return;
-   if(typeof payload.cofre==="string"){localStorage.setItem(VAULT,payload.cofre);return}
+   if(ehCofre(payload)){localStorage.setItem(VAULT,payload.cofre);return}
    var lim=limpa(payload);Object.keys(lim).forEach(function(k){localStorage.setItem(k,lim[k])});
  }
  function payloadAtual(){return DB.backup().then(function(t){return JSON.parse(t)})}
@@ -265,9 +266,18 @@ function abreApp(){if(!protegido()){tela.hidden=true;inicia();return}tela.hidden
  }
  window.__jSyncSoon=function(){if(!usuarioAtual||syncPaused)return;if(syncTimer)clearTimeout(syncTimer);syncTimer=setTimeout(function(){sincroniza()},1200)};
  function iniciaComConta(){if(appIniciado)return;appIniciado=true;esconde();Promise.all([carregaNuvem(),payloadAtual()]).then(function(vals){var res=vals[0],local=vals[1];if(res.error)throw res.error;var remoto=res.data&&res.data.data&&res.data.data.payload;
-   if(temDados(remoto)&&!temDados(local)){importaPayload(remoto)}
-   else if(!temDados(remoto)&&temDados(local)){return gravaNuvem(local)}
-   else if(temDados(remoto)&&temDados(local)){if(typeof remoto.cofre==="string"||typeof local.cofre==="string"){syncPaused=true;aviso("Há um cofre protegido neste aparelho e na nuvem. Para evitar perda de dados, a sincronização foi pausada.")}else{var combinado={};Object.keys(remoto).forEach(function(k){combinado[k]=remoto[k]});Object.keys(local).forEach(function(k){combinado[k]=local[k]});importaPayload(combinado);return gravaNuvem(combinado)}}
+   var temLocal=temDados(local),temRemoto=temDados(remoto);
+   if(temRemoto&&!temLocal){importaPayload(remoto);return}
+   if(temLocal&&!temRemoto){return gravaNuvem(local)}
+   if(temLocal&&temRemoto){
+     if(ehCofre(local)||ehCofre(remoto)){
+       if(ehCofre(local)&&ehCofre(remoto)&&local.cofre===remoto.cofre)return;
+       syncPaused=true;aviso("Há dados protegidos diferentes neste aparelho e na nuvem. Nenhum foi alterado. Faça um backup antes de continuar.");return;
+     }
+     var combinado=Object.assign({},limpa(remoto),limpa(local));
+     importaPayload(combinado);
+     return gravaNuvem(combinado);
+   }
  }).catch(function(e){console.error(e);aviso("Não foi possível acessar seus dados na nuvem. Confira sua conexão e tente novamente.")}).finally(function(){abreApp()})}
  function autenticado(session){usuarioAtual=session&&session.user||null;if(!usuarioAtual){appIniciado=false;mostra();document.getElementById("shell").hidden=true;return}iniciaComConta()}
  function modoTela(m){modo=m;status.textContent="";senha.value="";senha.required=m!=="recuperar"&&m!=="nova";wrap.hidden=m==="recuperar";entrar.hidden=m==="nova";criar.hidden=m!=="login";recuperar.hidden=m!=="login";voltar.hidden=m==="login";intro.textContent=m==="criar"?"Crie sua conta para manter seu progresso sincronizado.":m==="recuperar"?"Informe seu e-mail para receber um link de redefinição.":m==="nova"?"Escolha uma nova senha para sua conta.":"Entre na sua conta para acessar seu Jardim.";entrar.textContent=m==="criar"?"Criar conta":"Entrar"}
